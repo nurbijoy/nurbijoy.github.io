@@ -83,7 +83,7 @@ describe('content rules', () => {
     eager: true,
   }) as Record<string, string>
 
-  it('keeps the graduate programme out of personal content while allowing the campus showcase', () => {
+  it('keeps the graduate programme out of personal content while allowing explicitly requested projects', () => {
     // The campus map is an explicitly requested public showcase project, independent of the biography.
     const campusProjectFiles = new Set([
       '/src/data/showcase.ts',
@@ -100,6 +100,11 @@ describe('content rules', () => {
     const offenders = Object.entries(files)
       .filter(([path]) => !path.endsWith('.test.ts'))
       .filter(([path]) => !campusProjectFiles.has(path))
+      // Allow only this requested product title and asset/id slug in project data.
+      // Other university mentions here and every biography file remain checked.
+      .map(([path, text]) => [path, path === '/src/data/projects.ts'
+        ? text.replace(/\bBUET InfoSec Archive\b|\bbuet-infosec-archive\b/g, '')
+        : text])
       .filter(([, text]) => /\bBUET\b|Bangladesh University of Engineering/i.test(text))
       .map(([path]) => path)
     expect(offenders).toEqual([])

@@ -17,7 +17,7 @@ All content is typed data in [`src/data`](src/data). No component needs touching
 | To change… | Edit | Notes |
 | --- | --- | --- |
 | Name, tagline, roles, links | `site.ts` | Profile, quick facts and navigation. |
-| Projects | `projects.ts` | Optional: `image`, `status`, `role`, `case` (opens a case-study dialog), `featured`, `repo` (live GitHub stars). |
+| Projects | `projects.ts` | Twelve real apps with branded covers, platform labels, features and shareable project posts. `download` adds a versioned APK/installer button; `repo` is for public repositories only. |
 | Publications / talks | `publications.ts` | Cards, timeline, abstracts, links and a generated BibTeX **Cite** button. Leave `[]` for an empty state. |
 | Research directions + concept map | `research.ts` | The constellation chart is drawn from `graphNodes` / `graphLinks`. |
 | Skills | `skills.ts` | Only skills at `MIN_LEVEL` (Advanced) or above are ever shown. |
@@ -26,9 +26,9 @@ All content is typed data in [`src/data`](src/data). No component needs touching
 
 **BUET Campus Explorer.** Switch between a genuine Three.js 3D campus model and a 2D map. The controls offer orbit and walk modes ("Walk here" starts on foot, facing the chosen place), daylight and evening lighting, landmark search and categories, and a hands-free virtual tour that plays on the map. Every place has a shareable link (`#buet-campus-map/<place>`). Labels are laid out without collisions and hide behind buildings. Only BUET is shown: buildings inside OpenStreetMap's BUET boundary (`way/750974415`) are kept, except 57 that belong to neighbours. Four are named so in OSM; 53 were identified by checking Google Maps place labels against the footprints (staff colony, Azimpur girls' school, health institute, post office, shops and private houses). The excluded groups are listed in the header of `src/data/buetCampus.ts`. Roads are clipped to the boundary and neighbouring grounds are dropped. The full OSM snapshot stays downloadable at `public/maps/buet-campus.osm`. The seven photographed buildings take their façade colours from the dated reference photos. The architectural visualization uses mapped OpenStreetMap footprints; street lamps are illustrative. Building heights, facade details, and materials are estimates unless supported by a cited source; the model is not a surveyed reconstruction.
 
-**Placeholder content.** Anything marked `sample: true` renders with a visible *Sample* tag so invented content can never pass as real. Replace the entry and drop the flag. Projects, skills, interests, research directions and the three publications are currently samples. The GitHub section is real data.
+**Placeholder content.** Anything marked `sample: true` renders with a visible *Sample* tag so invented content can never pass as real. Skills, interests, research directions and the three publications still contain samples. Projects and the GitHub section use real data.
 
-**Project screenshots.** Drop images in `public/projects/` and set `image: '/projects/name.png'` (16:9 works best). Without one, a generative cover is painted from the project id.
+**Project covers and downloads.** Original app icons and product imagery live in `public/projects/`. `ProjectCover` combines these with project-specific illustrations using the existing theme tokens. Screenshots and design previews are labelled accurately. Each project opens a shareable, full-screen post at `/#projects/<id>` and can be found through project search, category filters, or the command palette. On larger screens the artwork, features and story appear side by side; smaller screens use section buttons to keep the post within the viewport. Download and sharing controls stay visible in the footer. Available Android releases live in `public/downloads/`; Lite PDF links to its public GitHub release. Apps without a verified release show an availability note. The source evidence, release metadata and hashes are recorded in [`docs/projects.md`](docs/projects.md). Never substitute a debug APK for a public release.
 
 ## Architecture
 

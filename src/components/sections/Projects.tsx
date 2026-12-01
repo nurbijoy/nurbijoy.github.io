@@ -1,58 +1,40 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowUpRight, BookOpenText, GitFork, Globe, Play, Star, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, Check, Copy, Download, GitFork, Globe, Search, Star, type LucideIcon } from 'lucide-react'
 import { projectCategories, projects, type Project } from '@/data/projects'
 import { site } from '@/data/site'
-import { CoverArt } from '@/components/ui/CoverArt'
+import { ProjectCover } from '@/components/ui/ProjectCover'
 import { GithubIcon } from '@/components/ui/Icons'
 import { Modal } from '@/components/ui/Modal'
 import { Reveal } from '@/components/ui/Reveal'
-import { SampleTag } from '@/components/ui/SampleTag'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 import { StatusChip } from '@/components/ui/StatusChip'
 import { useGithub } from '@/hooks/useGithub'
+import { useMedia } from '@/hooks/useMedia'
 import { cn } from '@/lib/cn'
 import { relativeTime } from '@/lib/format'
 import { onSpotMove } from '@/lib/spotlight'
-
-/** A screenshot when one is set (and loads), otherwise generative art seeded by the id. */
-function Cover({ project }: { project: Project }) {
-  const [broken, setBroken] = useState(false)
-  if (project.image && !broken) {
-    return (
-      <img
-        src={project.image}
-        alt={`${project.title} screenshot`}
-        loading="lazy"
-        decoding="async"
-        onError={() => setBroken(true)}
-        className="size-full object-cover"
-      />
-    )
-  }
-  return <CoverArt seed={project.id} />
-}
+import './ProjectPost.css'
 
 interface LinkSpec {
   href: string
   label: string
   icon: LucideIcon | 'github'
+  download?: boolean
 }
 
 function linksOf(p: Project): LinkSpec[] {
   const list: LinkSpec[] = []
+  if (p.download) list.push({ href: p.download.href, label: p.download.label, icon: Download, download: p.download.href.startsWith('/') })
   if (p.repo) list.push({ href: `https://github.com/${site.github}/${p.repo}`, label: 'Source on GitHub', icon: 'github' })
   if (p.live) list.push({ href: p.live, label: 'Live site', icon: Globe })
-  if (p.demo) list.push({ href: p.demo, label: 'Demo', icon: ArrowUpRight })
-  if (p.video) list.push({ href: p.video, label: 'Video walkthrough', icon: Play })
-  if (p.writeup) list.push({ href: p.writeup, label: 'Write-up', icon: BookOpenText })
   return list
 }
 
 function IconLinks({ project }: { project: Project }) {
   return (
     <div className="flex items-center gap-1">
-      {linksOf(project).map(({ href, label, icon }) => {
+      {linksOf(project).filter((link) => link.icon !== Download).map(({ href, label, icon }) => {
         const Icon = icon === 'github' ? null : icon
         return (
           <a
@@ -86,30 +68,29 @@ function ProjectCard({ project: p, onOpen }: { project: Project; onOpen: (p: Pro
       exit={{ opacity: 0, scale: 0.96 }}
       transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
       onPointerMove={onSpotMove}
-      className={cn('card spot group flex flex-col', wide && 'md:col-span-2 lg:col-span-3 lg:grid lg:grid-cols-2')}
+      id={`project-${p.id}`}
+      aria-labelledby={`title-${p.id}`}
+      className={cn('card spot group flex min-w-0 flex-col', wide && 'md:col-span-2 lg:col-span-3 lg:grid lg:grid-cols-2')}
     >
       <div className={cn('relative overflow-hidden border-b border-line', wide ? 'aspect-[16/9] lg:aspect-auto lg:min-h-72 lg:border-r lg:border-b-0' : 'aspect-[16/9]')}>
         <div className="absolute inset-0 transition-transform duration-700 ease-out group-hover:scale-[1.06]">
-          <Cover project={p} />
+          <ProjectCover project={p} />
         </div>
         <div className="absolute top-3 left-3 flex items-center gap-2">
           <span className="tag bg-surface/80 backdrop-blur">{p.category}</span>
-          {p.sample && <SampleTag />}
         </div>
-        <span className="tag absolute top-3 right-3 bg-surface/80 backdrop-blur">{p.period ?? p.year}</span>
+        <span className="tag absolute top-3 right-3 bg-surface/80 backdrop-blur">{p.year}</span>
         {wide && (
           <span className="tag absolute bottom-3 left-3 !border-accent/60 bg-surface/80 !text-accent-ink backdrop-blur">Featured</span>
         )}
       </div>
 
       <div className="flex flex-1 flex-col p-5 sm:p-6">
-        {(p.status || p.role) && (
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            {p.status && <StatusChip status={p.status} />}
-            {p.role && <span className="font-mono text-xs text-ink-3">{p.role}</span>}
-          </div>
-        )}
-        <h3 className={cn('font-display leading-tight font-semibold tracking-tight [font-stretch:88%]', wide ? 'text-[clamp(1.9rem,3vw,2.4rem)]' : 'text-[1.7rem]')}>
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <StatusChip status={p.status} />
+          <span className="font-mono text-xs text-ink-3">{p.platforms.join(' · ')}</span>
+        </div>
+        <h3 id={`title-${p.id}`} className={cn('font-display leading-tight font-semibold tracking-tight [font-stretch:88%]', wide ? 'text-[clamp(1.9rem,3vw,2.4rem)]' : 'text-[1.7rem]')}>
           {p.title}
         </h3>
         <p className="mt-2 text-[0.95rem] text-ink-2">{p.blurb}</p>
@@ -133,13 +114,23 @@ function ProjectCard({ project: p, onOpen }: { project: Project; onOpen: (p: Pro
           ))}
         </div>
 
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-6">
-          <div className="flex flex-wrap items-center gap-3">
-            {p.case && (
-              <button type="button" className="chip" onClick={() => onOpen(p)} aria-haspopup="dialog">
-                Case study <ArrowUpRight size={13} />
-              </button>
-            )}
+        <div className="mt-auto pt-6">
+          {p.download ? (
+            <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <a href={p.download.href} download={p.download.href.startsWith('/') || undefined}
+                target={p.download.href.startsWith('/') ? undefined : '_blank'} rel="noopener noreferrer"
+                aria-label={`${p.title}: ${p.download.label}`} className="chip !border-accent/40 !text-accent-ink hover:!border-accent">
+                <Download size={14} /> {p.download.label}
+              </a>
+              <span className="font-mono text-[0.65rem] text-ink-3">{p.download.version} · {p.download.size}</span>
+            </div>
+          ) : (
+            <p className="mb-4 font-mono text-xs text-ink-3">{p.availability}</p>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            <button type="button" className="chip" onClick={() => onOpen(p)} aria-haspopup="dialog" aria-label={`Read about ${p.title}`}>
+              Project post <ArrowUpRight size={13} />
+            </button>
             {repo && (
               <p className="flex items-center gap-3 font-mono text-xs text-ink-3">
                 <span className="flex items-center gap-1">
@@ -151,8 +142,8 @@ function ProjectCard({ project: p, onOpen }: { project: Project; onOpen: (p: Pro
                 <span>pushed {relativeTime(repo.pushed_at)}</span>
               </p>
             )}
+            <IconLinks project={p} />
           </div>
-          <IconLinks project={p} />
         </div>
       </div>
     </motion.article>
@@ -161,93 +152,117 @@ function ProjectCard({ project: p, onOpen }: { project: Project; onOpen: (p: Pro
 
 function CaseSection({ n, title, children }: { n: string; title: string; children: string }) {
   return (
-    <section className="grid gap-x-6 gap-y-1 sm:grid-cols-[6.5rem_1fr]">
+    <section className="project-post-story">
       <h4 className="flex items-baseline gap-2 font-mono text-xs tracking-widest text-ink-3 uppercase">
         <span className="text-accent-ink">{n}</span> {title}
       </h4>
-      <p className="text-[0.98rem] leading-relaxed text-ink-2">{children}</p>
+      <p>{children}</p>
     </section>
   )
 }
 
 function ProjectDetail({ project: p }: { project: Project }) {
   const links = linksOf(p)
+  const expanded = useMedia('(min-width: 1100px) and (min-height: 840px)')
+  const [page, setPage] = useState('overview')
+  const [copied, setCopied] = useState(false)
+  const [copyFailed, setCopyFailed] = useState(false)
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/#projects/${p.id}`)
+      setCopied(true)
+      setCopyFailed(false)
+    } catch {
+      setCopyFailed(true)
+    }
+  }
   return (
-    <>
-      <div className="relative aspect-[21/9] overflow-hidden border-b border-line">
-        <div className="absolute inset-0">
-          <Cover project={p} />
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-surface via-transparent to-transparent" />
+    <article className={cn('project-post', expanded && 'project-post-expanded')}>
+      <div className="project-post-topbar">
+        <span className="eyebrow">Project post</span>
+        <span className="project-post-path">{p.id}</span>
       </div>
 
-      <div className="space-y-8 p-6 sm:p-10">
-        <header>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="tag">{p.category}</span>
-            {p.status && <StatusChip status={p.status} />}
-            {p.sample && <SampleTag />}
-          </div>
-          <h3 id="project-dialog-title" className="display mt-4 text-[clamp(2.2rem,5vw,3.4rem)]">
-            {p.title}
-          </h3>
-          <p className="lede mt-4">{p.blurb}</p>
-        </header>
+      <div className="project-post-main">
+        <aside className="project-post-visual" aria-label="Project artwork and features">
+          <div className="project-post-cover"><ProjectCover project={p} detail /></div>
+          {expanded && <ProjectFeatures project={p} />}
+        </aside>
 
-        <dl className="grid grid-cols-2 gap-5 border-y border-line py-5 text-sm sm:grid-cols-3">
-          {p.role && (
+        <div className="project-post-copy">
+          <header className="project-post-heading">
+            <img className="project-post-icon" src={p.icon} alt="" />
             <div>
-              <dt className="eyebrow">Role</dt>
-              <dd className="mt-1 text-ink">{p.role}</dd>
+              <div className="project-post-tags"><span className="tag">{p.category}</span><StatusChip status={p.status} /></div>
+              <h3 id="project-dialog-title" className="display">{p.title}</h3>
+            </div>
+          </header>
+
+          {!expanded && (
+            <div className="project-post-tabs" role="group" aria-label="Project post sections">
+              {[['overview', 'Overview'], ['features', 'Features'], ['idea', 'The idea'], ['build', 'The build']].map(([id, label]) => (
+                <button key={id} type="button" className="chip" aria-pressed={page === id} aria-controls="project-post-content" onClick={() => setPage(id)}>{label}</button>
+              ))}
             </div>
           )}
-          <div>
-            <dt className="eyebrow">Period</dt>
-            <dd className="mt-1 text-ink">{p.period ?? p.year}</dd>
-          </div>
-          <div className="col-span-2 sm:col-span-1">
-            <dt className="eyebrow">Stack</dt>
-            <dd className="mt-1 text-ink">{p.stack.join(' · ')}</dd>
-          </div>
-        </dl>
 
-        {p.case && (
-          <div className="space-y-6">
-            <CaseSection n="01" title="Problem">
-              {p.case.problem}
-            </CaseSection>
-            <CaseSection n="02" title="Approach">
-              {p.case.approach}
-            </CaseSection>
-            {p.case.learned && (
-              <CaseSection n="03" title="Learned">
-                {p.case.learned}
-              </CaseSection>
-            )}
+          <div id="project-post-content" className="project-post-content" aria-live={expanded ? undefined : 'polite'}>
+            {(expanded || page === 'overview') && <div className="project-post-overview">
+              <p className="project-post-blurb">{p.blurb}</p>
+              <dl className="project-post-meta">
+                <div><dt className="eyebrow">Platform</dt><dd>{p.platforms.join(' · ')}</dd></div>
+                <div><dt className="eyebrow">Year</dt><dd>{p.year}</dd></div>
+                <div className="project-post-stack"><dt className="eyebrow">Built with</dt><dd>{p.stack.join(' · ')}</dd></div>
+              </dl>
+            </div>}
+            {!expanded && page === 'features' && <ProjectFeatures project={p} />}
+            {(expanded || page === 'idea') && <CaseSection n="01" title="The idea">{p.case.problem}</CaseSection>}
+            {(expanded || page === 'build') && <CaseSection n="02" title="The build">{p.case.approach}</CaseSection>}
+            {p.case.learned && (expanded || page === 'build') && <CaseSection n="03" title="Learned">{p.case.learned}</CaseSection>}
           </div>
-        )}
+        </div>
+      </div>
 
-        {links.length > 0 && (
-          <div className="flex flex-wrap gap-3">
-            {links.map(({ href, label, icon }, i) => {
+      <footer className="project-post-footer">
+        <div className="project-post-release">
+          <div className="project-post-links">
+            {links.map(({ href, label, icon, download }, i) => {
               const Icon = icon === 'github' ? null : icon
               return (
                 <a
                   key={label}
                   href={href}
-                  target="_blank"
+                  download={download || undefined}
+                  target={download ? undefined : '_blank'}
                   rel="noopener noreferrer"
-                  className={cn('btn', i === 0 ? 'btn-primary' : 'btn-ghost')}
+                  aria-label={`${p.title}: ${label}`}
+                  title={label}
+                  className={cn('btn', i === 0 ? 'btn-primary' : 'btn-ghost', icon === 'github' && 'project-post-source')}
                 >
-                  {Icon ? <Icon size={17} /> : <GithubIcon size={17} />} {label}
+                  {Icon ? <Icon size={17} /> : <GithubIcon size={17} />} <span>{label}</span>
                 </a>
               )
             })}
           </div>
-        )}
-      </div>
-    </>
+          {p.download && <p className="project-post-release-note">{p.download.version} · {p.download.size} · {p.download.requirements ?? (p.download.href.endsWith('.apk') ? 'Android 8+' : 'Windows')}</p>}
+          {p.availability && <p className="project-post-release-note">{p.availability}</p>}
+        </div>
+        <div className="project-post-share">
+          <button type="button" className="chip" onClick={() => void copyLink()} aria-label="Copy project link">
+            {copied ? <Check size={14} /> : <Copy size={14} />} <span>{copied ? 'Copied' : 'Copy link'}</span>
+          </button>
+          <span role="status" className="sr-only">{copied ? 'Project link copied' : copyFailed ? 'Copy the page address to share this project.' : ''}</span>
+        </div>
+      </footer>
+    </article>
   )
+}
+
+function ProjectFeatures({ project }: { project: Project }) {
+  return <section className="project-post-features" aria-label="Project features">
+    <h4 className="eyebrow">What it does</h4>
+    <ul>{project.highlights.map((feature) => <li key={feature}><Check size={16} aria-hidden="true" /><span>{feature}</span></li>)}</ul>
+  </section>
 }
 
 /** Closes the grid: a cell, not a banner, so it never leaves a hole in the last row. */
@@ -277,18 +292,41 @@ function GithubCell() {
 
 export function Projects() {
   const [category, setCategory] = useState<(typeof projectCategories)[number]>('All')
+  const [query, setQuery] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
-  const close = useCallback(() => setOpenId(null), [])
-  const open = useCallback((p: Project) => setOpenId(p.id), [])
+  const close = useCallback(() => {
+    setOpenId(null)
+    if (window.location.hash.startsWith('#projects/')) window.history.replaceState(null, '', '#projects')
+  }, [])
+  const open = useCallback((p: Project) => {
+    setOpenId(p.id)
+    window.history.pushState(null, '', `#projects/${p.id}`)
+  }, [])
+
+  useEffect(() => {
+    const sync = () => {
+      const id = window.location.hash.slice('#projects/'.length)
+      setOpenId(window.location.hash.startsWith('#projects/') && projects.some((p) => p.id === id) ? id : null)
+    }
+    sync()
+    window.addEventListener('hashchange', sync)
+    window.addEventListener('popstate', sync)
+    return () => {
+      window.removeEventListener('hashchange', sync)
+      window.removeEventListener('popstate', sync)
+    }
+  }, [])
 
   const visible = useMemo(() => {
-    const list = projects.filter((p) => category === 'All' || p.category === category)
+    const q = query.trim().toLocaleLowerCase()
+    const list = projects.filter((p) => (category === 'All' || p.category === category) &&
+      `${p.title} ${p.blurb} ${p.platforms.join(' ')} ${p.stack.join(' ')} ${p.highlights.join(' ')}`.toLocaleLowerCase().includes(q))
     // Only the first featured project gets the wide card, and it always leads.
     const first = list.find((p) => p.featured)
     return list
       .map((p) => (p.featured && p !== first ? { ...p, featured: false } : p))
       .sort((a, b) => Number(!!b.featured) - Number(!!a.featured))
-  }, [category])
+  }, [category, query])
 
   const count = (c: string) => (c === 'All' ? projects.length : projects.filter((p) => p.category === c).length)
   const active = projects.find((p) => p.id === openId)
@@ -306,10 +344,17 @@ export function Projects() {
               <span className="text-accent-ink">and why.</span>
             </>
           }
-          lede="A selection of work across security, blockchain, machine learning and tooling. Open a case study for the problem, the approach and what it taught me."
+          lede="Twelve apps for learning, working and the everyday in between. Explore the features, read the story behind each build, or pick up an available release."
         />
 
-        <Reveal className="mb-8">
+        <Reveal className="mb-8 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="eyebrow"><span className="text-accent-ink">{projects.length} projects</span><span className="mx-3 text-line-strong">/</span>Android · Web · Windows</p>
+            <label className="flex w-full items-center gap-2 rounded-full border border-line bg-surface px-4 py-2.5 sm:w-72">
+              <Search size={16} className="shrink-0 text-ink-3" />
+              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search projects" placeholder="Find a project, feature or platform…" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-3" />
+            </label>
+          </div>
           <div role="group" aria-label="Filter projects by category" className="flex flex-wrap gap-2">
             {projectCategories.map((c) => (
               <button key={c} type="button" className="chip" aria-pressed={category === c} onClick={() => setCategory(c)}>
@@ -319,6 +364,14 @@ export function Projects() {
             ))}
           </div>
         </Reveal>
+
+        <p role="status" aria-live="polite" className="sr-only">{visible.length} projects shown</p>
+        {visible.length === 0 && (
+          <div className="card mb-5 p-8 text-center">
+            <p className="text-ink-2">No projects match your search.</p>
+            <button type="button" className="chip mt-4" onClick={() => { setQuery(''); setCategory('All') }}>Show all projects</button>
+          </div>
+        )}
 
         <motion.div layout className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           <AnimatePresence mode="popLayout">
@@ -331,8 +384,8 @@ export function Projects() {
 
       </div>
 
-      <Modal open={!!active} onClose={close} labelledBy="project-dialog-title">
-        {active && <ProjectDetail project={active} />}
+      <Modal open={!!active} onClose={close} labelledBy="project-dialog-title" fullscreen>
+        {active && <ProjectDetail key={active.id} project={active} />}
       </Modal>
     </section>
   )

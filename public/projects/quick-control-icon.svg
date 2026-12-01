@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <defs>
+    <clipPath id="quick-control-clip">
+      <rect width="108" height="108" rx="24" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#quick-control-clip)">
+    <rect width="108" height="108" fill="#10283C" />
+    <path d="M54,32a22,22 0,1 1,0 44a22,22 0,1 1,0 -44" fill="#000000" fill-opacity="0" stroke="#F3FAFB" stroke-width="8" stroke-linecap="round" />
+    <path d="M61,61L75,75" fill="#000000" fill-opacity="0" stroke="#54DEC8" stroke-width="8.5" stroke-linecap="round" />
+  </g>
+</svg>

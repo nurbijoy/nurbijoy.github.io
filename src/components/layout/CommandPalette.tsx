@@ -23,12 +23,13 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { nav, site } from '@/data/site'
+import { projects } from '@/data/projects'
 import type { Theme } from '@/hooks/useTheme'
 import { cn } from '@/lib/cn'
 
 interface Command {
   id: string
-  group: 'Jump to' | 'Actions'
+  group: 'Jump to' | 'Projects' | 'Actions'
   label: string
   keywords?: string
   icon: LucideIcon
@@ -70,6 +71,14 @@ export function CommandPalette({ open, onClose, theme, onToggleTheme }: Props) {
       icon: SECTION_ICON[n.id] ?? Compass,
       run: n.href ? visit(n.href) : go(n.id),
     }))
+    list.push(...projects.map((project) => ({
+      id: `project-${project.id}`,
+      group: 'Projects' as const,
+      label: project.title,
+      keywords: `${project.category} ${project.platforms.join(' ')} ${project.highlights.join(' ')}`,
+      icon: FolderGit2,
+      run: () => { window.location.hash = `projects/${project.id}` },
+    })))
     list.push(
       {
         id: 'cv-builder',

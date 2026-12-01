@@ -1,12 +1,14 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { X } from 'lucide-react'
+import { cn } from '@/lib/cn'
 
 interface Props {
   open: boolean
   onClose: () => void
   /** id of the element that titles the dialog. */
   labelledBy: string
+  fullscreen?: boolean
   children: ReactNode
 }
 
@@ -16,7 +18,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input, select, textarea, [ta
  * Accessible modal: focus moves in and is trapped, Esc and backdrop-click close it,
  * the page behind stops scrolling, and focus returns to whatever opened it.
  */
-export function Modal({ open, onClose, labelledBy, children }: Props) {
+export function Modal({ open, onClose, labelledBy, fullscreen = false, children }: Props) {
   const panel = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -50,7 +52,7 @@ export function Modal({ open, onClose, labelledBy, children }: Props) {
     return () => {
       window.removeEventListener('keydown', onKey)
       html.style.overflow = prevOverflow
-      opener?.focus?.()
+      opener?.focus?.({ preventScroll: true })
     }
   }, [open, onClose])
 
@@ -58,7 +60,7 @@ export function Modal({ open, onClose, labelledBy, children }: Props) {
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[80] grid place-items-center overflow-y-auto bg-black/60 p-4 backdrop-blur-sm sm:p-8"
+          className={cn('fixed inset-0 z-[80]', fullscreen ? 'overflow-hidden bg-surface' : 'grid place-items-center overflow-y-auto bg-black/60 p-4 backdrop-blur-sm sm:p-8')}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -75,12 +77,13 @@ export function Modal({ open, onClose, labelledBy, children }: Props) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.98 }}
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="card relative my-auto w-full max-w-3xl overflow-hidden outline-none"
+            className={fullscreen ? 'project-post-dialog absolute inset-0 overflow-hidden bg-surface outline-none' : 'card relative my-auto w-full max-w-3xl overflow-hidden outline-none'}
           >
             <button
               type="button"
               onClick={onClose}
               aria-label="Close"
+              style={fullscreen ? { top: 'max(1rem, env(safe-area-inset-top))', right: 'max(1rem, env(safe-area-inset-right))' } : undefined}
               className="absolute top-4 right-4 z-10 grid size-10 cursor-pointer place-items-center rounded-full border border-line-strong bg-surface/80 text-ink-2 backdrop-blur transition-colors hover:text-ink"
             >
               <X size={18} />
