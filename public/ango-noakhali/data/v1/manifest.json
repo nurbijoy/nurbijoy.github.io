@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "min_app": 1,
+ "checked": "2026-12-14",
+ "published": "2026-12-15T04:47:40Z",
+ "content": {
+  "version": 202612150426,
+  "file": "content-202612150426.json",
+  "size": 262903,
+  "sha256": "bd545ffb89fdd7e05fc3b60675e18f18f192206672554158f322dd7e59870383"
+ },
+ "map": {
+  "version": 1,
+  "file": "map-1.bin",
+  "size": 237896,
+  "sha256": "ece5046e074d10cf83ceaf41aa19f8668cdf25fe903f3cee8171fb56a05f1b83"
+ }
+}
